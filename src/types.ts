@@ -14,5 +14,4 @@ export interface SiteConfig {
   instagram: string;
   whatsapp: string; // Formato internacional sin +, ej: 59899123456
   email: string;
-  adminPassword: string;
 }

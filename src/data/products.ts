@@ -5,7 +5,6 @@ export const DEFAULT_CONFIG: SiteConfig = {
   instagram: 'creativotapiz',
   whatsapp: '59899000000',
   email: 'contacto@creativotapiz.com.uy',
-  adminPassword: 'admin123',
 };
 
 export const INITIAL_PRODUCTS: Product[] = [

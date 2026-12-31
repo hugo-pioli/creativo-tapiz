@@ -4,31 +4,17 @@ import { Product, SiteConfig } from './types';
 import { DEFAULT_CONFIG, INITIAL_PRODUCTS } from './data/products';
 import { ProductCard } from './components/ProductCard';
 import { AdminPanel } from './components/AdminPanel';
-
-const STORAGE_KEYS = {
-  products: 'creativo_tapiz_products_v1',
-  config: 'creativo_tapiz_config_v1',
-};
+import { supabase } from './lib/supabase';
 
 const CATEGORIES = ['Todos', 'Respaldos', 'Tapizados', 'Puffs'] as const;
 
 export function App() {
-  const [products, setProducts] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.products);
-      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
-    } catch {
-      return INITIAL_PRODUCTS;
-    }
-  });
-
-  const [config, setConfig] = useState<SiteConfig>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.config);
-      return saved ? JSON.parse(saved) : DEFAULT_CONFIG;
-    } catch {
-      return DEFAULT_CONFIG;
-    }
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [config, setConfig] = useState<SiteConfig>({
+    brandName: DEFAULT_CONFIG.brandName,
+    instagram: DEFAULT_CONFIG.instagram,
+    whatsapp: DEFAULT_CONFIG.whatsapp,
+    email: DEFAULT_CONFIG.email,
   });
 
   const [search, setSearch] = useState('');
@@ -36,12 +22,24 @@ export function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
-  }, [products]);
+    async function loadData() {
+      const { data: cfg } = await supabase.from('site_config').select('*').eq('id', 1).single();
+      if (cfg) {
+        setConfig({
+          brandName: cfg.brand_name,
+          instagram: cfg.instagram,
+          whatsapp: cfg.whatsapp,
+          email: cfg.email,
+        });
+      }
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(config));
-  }, [config]);
+      const { data: prods } = await supabase.from('products').select('*');
+      if (prods && prods.length > 0) {
+        setProducts(prods as Product[]);
+      }
+    }
+    loadData();
+  }, []);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -55,13 +53,6 @@ export function App() {
       return matchesCategory && matchesSearch;
     });
   }, [products, selectedCategory, search]);
-
-  const handleResetDefaults = () => {
-    setProducts(INITIAL_PRODUCTS);
-    setConfig(DEFAULT_CONFIG);
-    localStorage.removeItem(STORAGE_KEYS.products);
-    localStorage.removeItem(STORAGE_KEYS.config);
-  };
 
   const genericWaUrl = `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(
     `Hola ${config.brandName}, quiero hacer una consulta por un trabajo a medida.`
@@ -215,7 +206,6 @@ export function App() {
         onSaveProducts={setProducts}
         config={config}
         onSaveConfig={setConfig}
-        onResetDefaults={handleResetDefaults}
       />
     </div>
   );
