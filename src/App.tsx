@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Settings, MessageCircle, Mail, Instagram } from 'lucide-react';
+import { MessageCircle, Instagram } from 'lucide-react';
 import { CatalogModel, DecorativeItem, InfoItem, SiteConfig } from './types';
 import {
   DEFAULT_CONFIG,
@@ -11,13 +11,23 @@ import { AdminPanel } from './components/AdminPanel';
 import { ContactForm } from './components/ContactForm';
 import { supabase } from './lib/supabase';
 
+const ADMIN_PATH = '/gestion-ct';
+
 export function App() {
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
   const [models, setModels] = useState<CatalogModel[]>(INITIAL_MODELS);
   const [decoratives, setDecoratives] = useState<DecorativeItem[]>(INITIAL_DECORATIVES);
   const [infoItems, setInfoItems] = useState<InfoItem[]>(INITIAL_INFO);
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [selectedContactModel, setSelectedContactModel] = useState<string>('');
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(
+    () => window.location.pathname === ADMIN_PATH
+  );
+
+  useEffect(() => {
+    const onPopState = () => setIsAdminRoute(window.location.pathname === ADMIN_PATH);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     async function loadFromSupabase() {
@@ -85,18 +95,34 @@ export function App() {
     loadFromSupabase();
   }, []);
 
-  const waLink = (text: string) =>
-    `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(text)}`;
-
-  const handleGoToContact = (modelTitle: string) => {
-    setSelectedContactModel(modelTitle);
+  const handleGoToContact = (modelTitle?: string) => {
+    if (modelTitle) {
+      setSelectedContactModel(modelTitle);
+    }
     const el = document.getElementById('contacto');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
+
+  if (isAdminRoute) {
+    return (
+      <AdminPanel
+        config={config}
+        onSaveConfig={setConfig}
+        models={models}
+        onSaveModels={setModels}
+        onBackToSite={() => {
+          window.history.pushState({}, '', '/');
+          setIsAdminRoute(false);
+        }}
+      />
+    );
+  }
 
   return (
     <>
-      {/* Navbar superior para escritorio (web) */}
+      {/* Navbar superior para escritorio (sin botón de admin) */}
       <div className="hidden lg:block sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-line">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <a href="#" className="flex items-center gap-3 shrink-0">
@@ -122,40 +148,20 @@ export function App() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <a
-              href={waLink('Hola, vi el catálogo web y quiero hacer una consulta.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 bg-wa text-white px-4 py-2 rounded-full text-sm font-semibold hover:opacity-95 transition-opacity"
-            >
-              <MessageCircle size={15} />
-              WhatsApp
-            </a>
-            <button
-              onClick={() => setIsAdminOpen(true)}
-              className="p-2 rounded-full border border-line bg-white text-soft hover:text-ink transition-colors"
-              title="Administrar catálogo"
-              aria-label="Administrar catálogo"
-            >
-              <Settings size={16} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleGoToContact()}
+            className="flex items-center gap-1.5 bg-wa text-white px-4 py-2 rounded-full text-sm font-semibold hover:opacity-95 transition-opacity shrink-0"
+          >
+            <MessageCircle size={15} />
+            Consultar por WhatsApp
+          </button>
         </div>
       </div>
 
       <main className="max-w-[640px] lg:max-w-6xl mx-auto px-[18px] lg:px-6">
-        {/* Header / Hero: vertical en móvil, 2 columnas en escritorio */}
-        <header className="text-center lg:text-left py-6 lg:py-12 relative">
-          <button
-            onClick={() => setIsAdminOpen(true)}
-            className="lg:hidden absolute right-0 top-6 p-2 rounded-full border border-line bg-white text-soft hover:text-ink transition-colors"
-            title="Administrar catálogo"
-            aria-label="Administrar catálogo"
-          >
-            <Settings size={16} />
-          </button>
-
+        {/* Header / Hero */}
+        <header className="text-center lg:text-left py-6 lg:py-12">
           <div className="lg:grid lg:grid-cols-12 lg:gap-10 lg:items-center">
             <div className="lg:col-span-5 flex flex-col items-center lg:items-start">
               <img
@@ -177,12 +183,13 @@ export function App() {
                 >
                   Ver modelos
                 </a>
-                <a
-                  href="#contacto"
-                  className="border border-line bg-white text-ink px-6 py-3 rounded-full text-sm font-semibold hover:border-ink transition-colors"
+                <button
+                  type="button"
+                  onClick={() => handleGoToContact()}
+                  className="bg-wa text-white px-6 py-3 rounded-full text-sm font-semibold hover:opacity-95 transition-opacity"
                 >
-                  Enviar consulta
-                </a>
+                  Consultar por WhatsApp
+                </button>
               </div>
             </div>
 
@@ -198,7 +205,7 @@ export function App() {
           </div>
         </header>
 
-        {/* Índice de modelos: 2 columnas en móvil, 4 columnas en escritorio */}
+        {/* Índice de modelos */}
         <nav
           id="modelos"
           aria-label="Modelos"
@@ -221,11 +228,10 @@ export function App() {
           })}
         </nav>
 
-        {/* Secciones por modelo: vertical en móvil, tarjeta de 2 columnas en escritorio */}
+        {/* Secciones por modelo */}
         <div className="space-y-4 lg:space-y-10 lg:mt-10">
           {models.map((model, index) => {
             const isTwoColImgs = model.images.length >= 2;
-            const consultMsg = `Hola, quiero consultar por el modelo ${model.title}.`;
             const reverseDesktop = index % 2 === 1;
 
             return (
@@ -235,12 +241,7 @@ export function App() {
                 className="pt-[42px] lg:pt-0 lg:bg-white lg:border lg:border-line lg:rounded-2xl lg:p-8 lg:shadow-sm scroll-mt-24"
               >
                 <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
-                  {/* Columna de fotos */}
-                  <div
-                    className={`lg:col-span-6 ${
-                      reverseDesktop ? 'lg:order-2' : 'lg:order-1'
-                    }`}
-                  >
+                  <div className={`lg:col-span-6 ${reverseDesktop ? 'lg:order-2' : 'lg:order-1'}`}>
                     <div
                       className={`grid gap-[10px] my-[14px] lg:my-0 ${
                         isTwoColImgs ? 'grid-cols-2 items-end' : 'grid-cols-1'
@@ -264,7 +265,6 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Columna de info, tabla y botones */}
                   <div
                     className={`lg:col-span-6 flex flex-col ${
                       reverseDesktop ? 'lg:order-1' : 'lg:order-2'
@@ -302,23 +302,14 @@ export function App() {
                       </tbody>
                     </table>
 
-                    <div className="flex flex-col sm:flex-row gap-2.5 mt-auto">
-                      <a
-                        href={waLink(consultMsg)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 text-center bg-wa text-white no-underline font-semibold rounded-full py-[13px] px-5 hover:opacity-95 transition-opacity"
-                      >
-                        Consultar por WhatsApp
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleGoToContact(model.title)}
-                        className="flex-1 text-center border border-line bg-white text-ink font-semibold rounded-full py-[11px] px-5 text-[0.9rem] hover:border-ink transition-colors"
-                      >
-                        Consultar por Email
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleGoToContact(model.title)}
+                      className="w-full flex items-center justify-center gap-2 bg-wa text-white font-semibold rounded-full py-[13px] px-5 hover:opacity-95 transition-opacity mt-auto"
+                    >
+                      <MessageCircle size={18} />
+                      Consultar por WhatsApp
+                    </button>
                   </div>
                 </div>
               </section>
@@ -340,23 +331,14 @@ export function App() {
                 Almohadones de 30×50 o 40×40 cm, con costura fija (la funda no es desmontable).
               </p>
             </div>
-            <div className="hidden lg:flex gap-2.5 shrink-0">
-              <a
-                href={waLink('Hola, quiero consultar por los almohadones decorativos.')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-wa text-white no-underline font-semibold rounded-full py-2.5 px-5 text-sm hover:opacity-95 transition-opacity"
-              >
-                Consultar por WhatsApp
-              </a>
-              <button
-                type="button"
-                onClick={() => handleGoToContact('Decorativos (Almohadones)')}
-                className="border border-line bg-white text-ink font-semibold rounded-full py-2.5 px-5 text-sm hover:border-ink transition-colors"
-              >
-                Consultar por Email
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleGoToContact('Decorativos (Almohadones)')}
+              className="hidden lg:inline-flex items-center gap-2 bg-wa text-white font-semibold rounded-full py-2.5 px-5 text-sm hover:opacity-95 transition-opacity shrink-0"
+            >
+              <MessageCircle size={16} />
+              Consultar por WhatsApp
+            </button>
           </div>
 
           <div className="grid grid-cols-2 items-end gap-[10px] lg:gap-6 my-[14px]">
@@ -377,17 +359,17 @@ export function App() {
             ))}
           </div>
 
-          <a
-            href={waLink('Hola, quiero consultar por los almohadones decorativos.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="lg:hidden block text-center bg-wa text-white no-underline font-semibold rounded-full py-[13px] hover:opacity-95 transition-opacity"
+          <button
+            type="button"
+            onClick={() => handleGoToContact('Decorativos (Almohadones)')}
+            className="lg:hidden w-full flex items-center justify-center gap-2 bg-wa text-white font-semibold rounded-full py-[13px] hover:opacity-95 transition-opacity"
           >
+            <MessageCircle size={18} />
             Consultar por WhatsApp
-          </a>
+          </button>
         </section>
 
-        {/* Antes de pedir + Formulario de Contacto: apilado en móvil, 2 columnas en escritorio */}
+        {/* Antes de pedir + Formulario de Contacto (WhatsApp) */}
         <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start pt-[42px] lg:pt-12">
           <section id="antes-de-pedir" className="lg:col-span-5 scroll-mt-24">
             <h2 className="font-semibold text-[1.6rem] mb-[6px] border-l-[5px] border-brandY pl-[10px]">
@@ -415,7 +397,7 @@ export function App() {
           </section>
         </div>
 
-        {/* Footer */}
+        {/* Footer (solo WhatsApp e Instagram) */}
         <footer className="text-center text-soft pt-[34px] pb-8 lg:pb-12 lg:mt-12 lg:border-t lg:border-line">
           Consultas y pedidos por WhatsApp
           <br />
@@ -429,34 +411,19 @@ export function App() {
             >
               <Instagram size={14} /> @{config.instagram}
             </a>
-            <a
-              href={`mailto:${config.email}`}
-              className="hover:text-ink flex items-center gap-1 underline underline-offset-2"
-            >
-              <Mail size={14} /> {config.email}
-            </a>
           </div>
         </footer>
       </main>
 
-      {/* Botón flotante de WhatsApp solo en móvil/tablet */}
-      <a
-        href={waLink('Hola, vi el catálogo y quiero hacer una consulta.')}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="lg:hidden fixed left-[18px] right-[18px] bottom-[14px] max-w-[604px] mx-auto block text-center bg-wa text-white no-underline font-semibold rounded-full py-[13px] shadow-[0_6px_20px_rgba(0,0,0,0.25)] hover:opacity-95 transition-opacity"
+      {/* Botón flotante móvil que lleva al formulario */}
+      <button
+        type="button"
+        onClick={() => handleGoToContact()}
+        className="lg:hidden fixed left-[18px] right-[18px] bottom-[14px] max-w-[604px] mx-auto flex items-center justify-center gap-2 bg-wa text-white font-semibold rounded-full py-[13px] shadow-[0_6px_20px_rgba(0,0,0,0.25)] hover:opacity-95 transition-opacity"
       >
+        <MessageCircle size={18} />
         Consultar por WhatsApp
-      </a>
-
-      <AdminPanel
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        config={config}
-        onSaveConfig={setConfig}
-        models={models}
-        onSaveModels={setModels}
-      />
+      </button>
     </>
   );
 }
