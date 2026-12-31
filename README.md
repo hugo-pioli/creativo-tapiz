@@ -1,33 +1,27 @@
-# Creativo Tapiz · Catálogo Web
+# Creativo Tapiz · Catálogo Web Responsive
 
-Catálogo web de respaldos tapizados para sommier en React + Vite + TypeScript + Tailwind CSS + Supabase, listo para publicar en **Vercel**.
+Catálogo web responsive en React + Vite + TypeScript + Tailwind CSS + Supabase, listo para publicar en **Vercel**.
 
-## Qué incluye
-- Logo y fotos reales de `Catalogo_Creativo_Tapiz_web.zip` en `public/img/`
-- Diseño limpio y cálido (`#fbf9f5`, `#1d1b19`, `#ffe380`, `#146c43`, fuente **Outfit**)
-- Índice de navegación con los 8 modelos y sus precios "desde..."
-- Tablas de medidas y precios por modelo + sección **Decorativos** + **Antes de pedir**
-- Botones directos a **WhatsApp** (`099 160 534`) y **Email** (sin carrito) + botón flotante
-- Panel de Administración protegido con **Supabase Auth** para editar datos de contacto, contraseña y modelos
-- Prefijo de variables de entorno configurado en `APP_` (sin `VITE_`)
+## Novedades de esta versión (v4)
+- **Layout adaptativo (móvil + escritorio):**
+  - En **móvil** conserva el formato vertical limpio de `Catalogo_Creativo_Tapiz_web.zip` con botón flotante de WhatsApp.
+  - En **escritorio / web** (`lg:`) se expande a una grilla elegante de ancho completo (`max-w-6xl`): barra de navegación fija con accesos rápidos, hero en dos columnas (texto + portada), índice horizontal de modelos, tarjetas de producto de lado a lado (fotos a la izquierda, descripción/precios/botones a la derecha), y sección **Antes de pedir + Formulario de Contacto** lado a lado.
+- **Formulario de Contacto integrado:** envía las consultas por correo directamente a **`martingomella@gmail.com`** (configurable desde Supabase / Panel Admin). Usa **FormSubmit** (`https://formsubmit.co/ajax/...`) para envío directo sin backend extra y con fallback automático a `mailto:` si falla la red.
+  - *Importante:* la primera vez que se envíe un formulario, `martingomella@gmail.com` va a recibir un correo de confirmación de FormSubmit para activar los envíos automáticos.
 
 ## 1. Configurar Supabase
-1. En tu proyecto de Supabase, abrí **SQL Editor** y ejecutá el contenido de `supabase/schema.sql`.
-2. Creá tu usuario administrador en **Authentication → Users → Add user**.
-3. Copiá tu **Project URL** y **anon public key** desde **Project Settings → API**.
+1. Ejecutá `supabase/schema.sql` en el **SQL Editor** de Supabase.
+2. Creá tu usuario administrador en **Authentication → Users → Add user** (tildando **Auto Confirm User**).
 
 ## 2. Correr en local
 ```bash
 npm install
 cp .env.example .env.local
-# Editá .env.local con tus claves de Supabase
+# Completá APP_SUPABASE_URL y APP_SUPABASE_ANON_KEY en .env.local
 npm run dev
 ```
 
 ## 3. Publicar en Vercel
-1. Subí esta carpeta a tu repositorio de GitHub (`hugo-pioli/creativo-tapiz`).
-2. Importalo en [vercel.com/new](https://vercel.com/new).
-3. En **Settings → Environment Variables**, cargá:
-   - `APP_SUPABASE_URL`
-   - `APP_SUPABASE_ANON_KEY`
-4. Hacé clic en **Deploy**.
+1. Subí esta carpeta a GitHub (`hugo-pioli`).
+2. Importala en Vercel y cargá `APP_SUPABASE_URL` y `APP_SUPABASE_ANON_KEY` en **Settings → Environment Variables**.
+3. Hacé clic en **Deploy**.

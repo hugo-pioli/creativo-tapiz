@@ -1,7 +1,6 @@
 -- Creativo Tapiz - Esquema SQL para Supabase
 -- Ejecutá este script en SQL Editor de tu proyecto Supabase
 
--- 1. Tabla de configuración del sitio (incluye datos de contacto reales)
 create table if not exists site_config (
   id int primary key default 1,
   brand_name text not null,
@@ -14,7 +13,6 @@ create table if not exists site_config (
   check (id = 1)
 );
 
--- 2. Tabla de modelos de respaldos
 create table if not exists catalog_models (
   id text primary key,
   sort_order int not null default 0,
@@ -26,7 +24,6 @@ create table if not exists catalog_models (
   prices jsonb not null default '[]'::jsonb
 );
 
--- 3. Tabla de decorativos (almohadones)
 create table if not exists catalog_decoratives (
   id text primary key,
   sort_order int not null default 0,
@@ -36,7 +33,6 @@ create table if not exists catalog_decoratives (
   alt_text text not null
 );
 
--- 4. Tabla de condiciones ("Antes de pedir")
 create table if not exists catalog_info (
   id text primary key,
   sort_order int not null default 0,
@@ -44,25 +40,21 @@ create table if not exists catalog_info (
   body text not null
 );
 
--- Habilitar Row Level Security (RLS)
 alter table site_config enable row level security;
 alter table catalog_models enable row level security;
 alter table catalog_decoratives enable row level security;
 alter table catalog_info enable row level security;
 
--- Políticas de lectura pública
 create policy "Lectura publica config" on site_config for select using (true);
 create policy "Lectura publica modelos" on catalog_models for select using (true);
 create policy "Lectura publica decorativos" on catalog_decoratives for select using (true);
 create policy "Lectura publica info" on catalog_info for select using (true);
 
--- Políticas de edición solo para administrador autenticado
 create policy "Admin edita config" on site_config for all using (auth.role() = 'authenticated');
 create policy "Admin edita modelos" on catalog_models for all using (auth.role() = 'authenticated');
 create policy "Admin edita decorativos" on catalog_decoratives for all using (auth.role() = 'authenticated');
 create policy "Admin edita info" on catalog_info for all using (auth.role() = 'authenticated');
 
--- Datos iniciales reales de Creativo Tapiz
 insert into site_config (id, brand_name, instagram, whatsapp, whatsapp_display, email, hero_title, hero_subtitle)
 values (
   1,
@@ -70,13 +62,14 @@ values (
   'creativotapiz',
   '59899160534',
   '099 160 534',
-  'contacto@creativotapiz.com.uy',
+  'martingomella@gmail.com',
   'Respaldos para sommier tapizados en telas Easy Clean',
   'Color a elección'
 )
 on conflict (id) do update set
   whatsapp = excluded.whatsapp,
-  whatsapp_display = excluded.whatsapp_display;
+  whatsapp_display = excluded.whatsapp_display,
+  email = excluded.email;
 
 insert into catalog_models (id, sort_order, title, nav_label, description, note, images, prices)
 values

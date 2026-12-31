@@ -5,7 +5,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
   instagram: 'creativotapiz',
   whatsapp: '59899160534',
   whatsappDisplay: '099 160 534',
-  email: 'contacto@creativotapiz.com.uy',
+  email: 'martingomella@gmail.com',
   heroTitle: 'Respaldos para sommier tapizados en telas Easy Clean',
   heroSubtitle: 'Color a elección',
 };

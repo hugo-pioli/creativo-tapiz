@@ -10,5 +10,10 @@ body {
   background-color: #fbf9f5;
   color: #1d1b19;
   font-family: 'Outfit', system-ui, sans-serif;
-  padding-bottom: 92px;
+}
+
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: 88px;
+  }
 }
